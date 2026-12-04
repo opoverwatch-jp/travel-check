@@ -102,12 +102,21 @@ function renderPlaceList() {
   const q = $('search').value.trim();
   const box = $('place-list');
   box.innerHTML = '';
-  ALL_PLACES.filter((p) => {
+  const base = ALL_PLACES.filter((p) => {
     if (!q) return true;
     return p.name.includes(q) ||
       (p.pref && p.pref.includes(q)) ||
       (p.country && p.country.includes(q));
-  }).forEach((p) => {
+  }).map((p) => ({ p: p, c: null }));
+  let cities = [];
+  if (q && typeof CITIES !== 'undefined') {
+    cities = CITIES.filter((c) => c.name.includes(q) || (c.kana && c.kana.includes(q)))
+      .map((c) => ({ p: null, c: c }));
+  }
+  base.concat(cities).slice(0, 50).forEach((it) => {
+    const p = it.p || {
+      name: it.c.name, pref: it.c.pref, group: 'domestic', cityRef: it.c
+    };
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'place-item' + (currentPlace === p ? ' active' : '');
@@ -115,7 +124,9 @@ function renderPlaceList() {
     b.innerHTML = '<span class="badge">' + (isDom ? '国内' : '海外') + '</span>' +
       esc(p.name) + '<span class="meta">' +
       (isDom ? esc(p.pref) : esc(p.country) + '／通貨：' + esc(p.currency)) + '</span>';
-    b.addEventListener('click', () => selectPlace(p));
+    b.addEventListener('click', () => {
+      if (p.cityRef) selectCity(p.cityRef); else selectPlace(p);
+    });
     box.appendChild(b);
   });
   if (!box.children.length) {
@@ -135,13 +146,44 @@ function selectPlace(p) {
   $('dom-blocks').classList.toggle('hidden', !isDom);
   $('ovr-blocks').classList.toggle('hidden', isDom);
   $('selected-info').textContent = isDom
-    ? '選択中：' + p.name + '（' + p.pref + '）'
+    ? '選択中：' + p.name + '（' + p.pref + '）' + (p.geoApprox ? ' ※座標は県庁所在地で代用しています' : '')
     : '選択中：' + p.name + '（' + p.country + '）／通貨：' + p.currency;
   $('search').value = '';
   closeList();
   $('search').blur();
   updateMap();
   refreshAll();
+}
+
+/* ---------- 市区町村の選択（座標は国土地理院の住所検索で取得） ---------- */
+const geoCache = {};
+async function selectCity(c) {
+  const p = {
+    name: c.name, pref: c.pref, prefCode: c.prefCode, code: c.code,
+    class10: c.class10, offices: c.offices, group: 'domestic', city: true
+  };
+  $('selected-info').textContent = '選択中：' + p.name + '（' + p.pref + '）の座標を取得中…';
+  closeList();
+  $('search').value = '';
+  $('search').blur();
+  if (geoCache[c.code]) {
+    p.lat = geoCache[c.code][0]; p.lon = geoCache[c.code][1];
+  } else {
+    try {
+      const feats = await fetchJSON('https://msearch.gsi.go.jp/address-search/AddressSearch?q=' +
+        encodeURIComponent(c.pref + c.name));
+      if (feats && feats.length && feats[0].geometry && feats[0].geometry.coordinates) {
+        p.lon = feats[0].geometry.coordinates[0];
+        p.lat = feats[0].geometry.coordinates[1];
+        geoCache[c.code] = [p.lat, p.lon];
+      }
+    } catch (e) { /* 取得できなければ県庁所在地で代用する */ }
+  }
+  if (p.lat == null) {
+    const cap = PLACES.domestic.find((d) => d.prefCode === c.prefCode);
+    if (cap) { p.lat = cap.lat; p.lon = cap.lon; p.geoApprox = true; }
+  }
+  selectPlace(p);
 }
 
 /* ---------- 地図 ---------- */
@@ -231,13 +273,44 @@ async function renderWarning() {
     items.forEach((it) => {
       const active = (it.kinds || []).filter((k) => k.code && k.status !== '解除');
       if (active.length) {
-        areas.push({ name: CLASS10[it.areaCode] || it.areaCode, items: active });
+        areas.push({ code: it.areaCode, name: CLASS10[it.areaCode] || it.areaCode, items: active });
       }
     });
   });
   const partial = okCount < codes.length;
+  if (currentPlace.city) {
+    let found = false;
+    let cityActive = [];
+    results.forEach((res) => {
+      if (!res.ok || !res.report) return;
+      const items = (res.report.warning && res.report.warning.class20Items) || [];
+      items.forEach((it) => {
+        if (it.areaCode === currentPlace.code) {
+          found = true;
+          cityActive = cityActive.concat((it.kinds || []).filter((k) => k.code && k.status !== '解除'));
+        }
+      });
+    });
+    if (!found) {
+      const sub = areas.filter((a) => a.code === currentPlace.class10);
+      if (sub.length) { areas.length = 0; sub.forEach((a) => areas.push(a)); }
+    } else if (!cityActive.length) {
+      let html = '<p>現在、<strong>' + esc(currentPlace.name) + '</strong>に警報・注意報は発表されていません。</p>';
+      if (partial) {
+        html += '<p class="note">一部の地域の情報を取得できなかったため、最新の発表状況は' +
+          '<a href="' + WARN_PAGE_URL + '" target="_blank" rel="noopener">気象庁の警報・注意報ページ</a>でも確認してください。</p>';
+      }
+      body.innerHTML = html;
+      fetched.textContent = '気象庁 警報・注意報より取得：' + stampNow() +
+        (latest ? '（発表情報：' + fmtDT(latest) + '）' : '');
+      return;
+    } else {
+      areas.length = 0;
+      areas.push({ code: currentPlace.code, name: currentPlace.name, items: cityActive });
+    }
+  }
   if (!areas.length) {
-    let html = '<p>現在、<strong>' + esc(currentPlace.pref) + '</strong>に警報・注意報は発表されていません。</p>';
+    let html = '<p>現在、<strong>' + esc(currentPlace.city ? currentPlace.name : currentPlace.pref) + '</strong>に警報・注意報は発表されていません。</p>';
     if (partial) {
       html += '<p class="note">一部の地域の情報を取得できなかったため、最新の発表状況は' +
         '<a href="' + WARN_PAGE_URL + '" target="_blank" rel="noopener">気象庁の警報・注意報ページ</a>でも確認してください。</p>';
@@ -268,7 +341,7 @@ async function renderWarning() {
       html += '<p class="note">一部の地域の情報を取得できませんでした。最新の発表状況は' +
         '<a href="' + WARN_PAGE_URL + '" target="_blank" rel="noopener">気象庁の警報・注意報ページ</a>でも確認してください。</p>';
     }
-    html += '<p class="note">区域は気象庁の一次細分区域です。詳細は' +
+    html += '<p class="note">' + (currentPlace.city ? '発表は気象庁の市区町村単位の情報です。詳細は' : '区域は気象庁の一次細分区域です。詳細は') +
       '<a href="' + WARN_PAGE_URL + '" target="_blank" rel="noopener">気象庁の警報・注意報ページ</a>で確認してください。</p>';
     body.innerHTML = html;
   }
@@ -319,7 +392,8 @@ async function renderDquake() {
       html += '<tr><th>直近の地震</th><td>リストの範囲では、' + esc(currentPlace.pref) +
         'で震度を観測した地震はありません</td></tr>';
     }
-    html += '</table><p class="note">気象庁の地震情報リスト（直近約30日分）から、その都道府県で観測された震度で集計しています。</p>';
+    html += '</table><p class="note">気象庁の地震情報リスト（直近約30日分）から、その都道府県で観測された震度で集計しています。' +
+      (currentPlace.city ? '市区町村単位の震度集計はこのリストに含まれないため、' + esc(currentPlace.pref) + '単位の数字です。' : '') + '</p>';
     body.innerHTML = html;
     fetched.textContent = '気象庁 地震情報より取得：' + data.fetchedAt;
   } catch (err) {

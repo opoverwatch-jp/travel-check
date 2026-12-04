@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>出張・渡航先チェック｜OP. OVERWATCH</title>
-<meta name="description" content="出張・渡航の前に、行き先の警報・地震・災害アラート・危険情報・天気・為替を一次情報で確認する道具です。">
+<meta name="description" content="出張・渡航の前に、行き先の警報・地震・災害アラート・危険情報・天気・為替を一次情報で確認するツールです。">
 <link rel="stylesheet" href="leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -19,7 +19,7 @@
 <main>
   <section class="panel" id="picker">
     <label class="field-label" for="search">行き先を選ぶ（都市名・都道府県名・国名で検索）</label>
-    <input type="search" id="search" placeholder="例：大阪、台北、バンコク" autocomplete="off">
+    <input type="search" id="search" placeholder="例：取手市、大阪、台北、バンコク" autocomplete="off">
     <div id="place-list" class="place-list" role="listbox" aria-label="行き先の候補"></div>
     <label class="field-label" for="date">日付（天気の対象日）</label>
     <input type="date" id="date">
@@ -115,6 +115,7 @@
       <li>危険情報：<a href="https://www.anzen.mofa.go.jp/" target="_blank" rel="noopener">外務省 海外安全ホームページ</a></li>
       <li>天気・風：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（天気予報）</li>
       <li>為替：<a href="https://www.exchangerate-api.com/" target="_blank" rel="noopener">ExchangeRate-API（open.er-api.com）</a>／<a href="https://frankfurter.dev/" target="_blank" rel="noopener">Frankfurter</a>（欧州中央銀行の参照レート）</li>
+      <li>市区町村の区域・座標：<a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener">気象庁</a>（警報の発表区域）／<a href="https://maps.gsi.go.jp/" target="_blank" rel="noopener">国土地理院</a>（住所検索による座標取得）</li>
       <li>地図：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（国土地理院）</a>／<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></li>
     </ul>
     <p class="fetched" id="page-fetched"></p>
@@ -127,6 +128,7 @@
 
 <script src="leaflet.js"></script>
 <script src="data.js"></script>
+<script src="cities.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
