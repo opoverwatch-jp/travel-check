@@ -110,7 +110,8 @@ function renderPlaceList() {
   }).map((p) => ({ p: p, c: null }));
   let cities = [];
   if (q && typeof CITIES !== 'undefined') {
-    cities = CITIES.filter((c) => c.name.includes(q) || (c.kana && c.kana.includes(q)))
+    cities = CITIES.filter((c) => c.name.includes(q) || (c.kana && c.kana.includes(q)) ||
+        q.includes(c.name) || c.pref.includes(q))
       .map((c) => ({ p: null, c: c }));
   }
   base.concat(cities).slice(0, 50).forEach((it) => {
@@ -125,7 +126,7 @@ function renderPlaceList() {
       esc(p.name) + '<span class="meta">' +
       (isDom ? esc(p.pref) : esc(p.country) + '／通貨：' + esc(p.currency)) + '</span>';
     b.addEventListener('click', () => {
-      if (p.cityRef) selectCity(p.cityRef); else selectPlace(p);
+      if (p.cityRef) selectCity(p.cityRef, q); else selectPlace(p);
     });
     box.appendChild(b);
   });
@@ -146,7 +147,7 @@ function selectPlace(p) {
   $('dom-blocks').classList.toggle('hidden', !isDom);
   $('ovr-blocks').classList.toggle('hidden', isDom);
   $('selected-info').textContent = isDom
-    ? '選択中：' + p.name + '（' + p.pref + '）' + (p.geoApprox ? ' ※座標は県庁所在地で代用しています' : '')
+    ? '選択中：' + (p.label || p.name) + '（' + p.pref + '）' + (p.geoApprox ? ' ※座標は県庁所在地で代用しています' : '')
     : '選択中：' + p.name + '（' + p.country + '）／通貨：' + p.currency;
   $('search').value = '';
   closeList();
@@ -157,25 +158,28 @@ function selectPlace(p) {
 
 /* ---------- 市区町村の選択（座標は国土地理院の住所検索で取得） ---------- */
 const geoCache = {};
-async function selectCity(c) {
+async function selectCity(c, rawQuery) {
+  const useRaw = !!(rawQuery && rawQuery.includes(c.name) && rawQuery.length > c.name.length);
+  const geoQuery = useRaw ? rawQuery : c.pref + c.name;
   const p = {
     name: c.name, pref: c.pref, prefCode: c.prefCode, code: c.code,
-    class10: c.class10, offices: c.offices, group: 'domestic', city: true
+    class10: c.class10, offices: c.offices, group: 'domestic', city: true,
+    label: useRaw ? rawQuery : null
   };
-  $('selected-info').textContent = '選択中：' + p.name + '（' + p.pref + '）の座標を取得中…';
+  $('selected-info').textContent = '選択中：' + (p.label || p.name) + '（' + p.pref + '）の座標を取得中…';
   closeList();
   $('search').value = '';
   $('search').blur();
-  if (geoCache[c.code]) {
-    p.lat = geoCache[c.code][0]; p.lon = geoCache[c.code][1];
+  if (geoCache[geoQuery]) {
+    p.lat = geoCache[geoQuery][0]; p.lon = geoCache[geoQuery][1];
   } else {
     try {
       const feats = await fetchJSON('https://msearch.gsi.go.jp/address-search/AddressSearch?q=' +
-        encodeURIComponent(c.pref + c.name));
+        encodeURIComponent(geoQuery));
       if (feats && feats.length && feats[0].geometry && feats[0].geometry.coordinates) {
         p.lon = feats[0].geometry.coordinates[0];
         p.lat = feats[0].geometry.coordinates[1];
-        geoCache[c.code] = [p.lat, p.lon];
+        geoCache[geoQuery] = [p.lat, p.lon];
       }
     } catch (e) { /* 取得できなければ県庁所在地で代用する */ }
   }
@@ -223,7 +227,7 @@ function updateMap() {
   } else {
     if (!map.hasLayer(circle)) circle.addTo(map);
   }
-  marker.bindPopup(esc(currentPlace.name)).openPopup();
+  marker.bindPopup(esc(currentPlace.label || currentPlace.name)).openPopup();
   $('link-gsi').href = 'https://maps.gsi.go.jp/#15/' + currentPlace.lat + '/' + currentPlace.lon + '/';
   $('link-osm').href = 'https://www.openstreetmap.org/#map=10/' + currentPlace.lat + '/' + currentPlace.lon;
   $('map-note-dom').classList.toggle('hidden', !isDom);
