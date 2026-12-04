@@ -1,0 +1,222 @@
+:root {
+  --ink: #1c2733;
+  --muted: #5b6a77;
+  --line: #d7dee5;
+  --bg: #edf0f3;
+  --panel: #ffffff;
+  --accent: #14476b;
+  --accent-deep: #0d2c44;
+  --accent2: #2e7ea6;
+  --soft: #eef4f9;
+  --alert-bg: #fdecea;
+  --alert-line: #c0392b;
+  --alert-ink: #7c1d12;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Hiragino Sans",
+    "Noto Sans JP", "Yu Gothic", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.site-header {
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 24px),
+    linear-gradient(155deg, var(--accent-deep) 0%, var(--accent) 58%, #1a5a7d 100%);
+  color: #fff;
+  padding: 24px 16px 18px;
+  border-bottom: 3px solid var(--accent2);
+}
+.brand {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  opacity: 0.85;
+}
+.brand::before {
+  content: "";
+  display: inline-block;
+  width: 7px; height: 7px;
+  background: var(--accent2);
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+.site-header h1 {
+  margin: 5px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.tagline { margin: 3px 0 0; font-size: 13px; opacity: 0.9; }
+.micro {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  opacity: 0.55;
+  margin: 12px 0 0;
+}
+main { max-width: 720px; margin: 0 auto; padding: 14px 12px; counter-reset: sec; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgba(20, 40, 60, 0.05);
+}
+.panel h2 {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  margin: 0 0 10px;
+  padding-left: 9px;
+  border-left: 3px solid var(--accent2);
+}
+.panel[id^="block-"] h2::before {
+  counter-increment: sec;
+  content: counter(sec, decimal-leading-zero) " ";
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent2);
+  letter-spacing: 0.08em;
+}
+.field-label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+input[type="search"], input[type="date"] {
+  width: 100%;
+  font-size: 16px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+}
+input[type="search"]:focus, input[type="date"]:focus {
+  outline: none;
+  border-color: var(--accent2);
+  box-shadow: 0 0 0 3px rgba(46, 126, 166, 0.18);
+}
+.place-list { display: none; margin-top: 8px; max-height: 300px; overflow-y: auto; }
+.place-list.open { display: block; }
+.place-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  margin-bottom: 6px;
+  font-size: 15px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.place-item .meta { display: block; font-size: 12px; color: var(--muted); }
+.place-item.active { border-color: var(--accent); background: var(--soft); }
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--soft);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  padding: 0 4px;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+.selected {
+  margin-top: 12px;
+  font-size: 14px;
+  background: var(--soft);
+  border-left: 3px solid var(--accent2);
+  border-radius: 0 8px 8px 0;
+  padding: 9px 11px;
+}
+.block-body p { margin: 4px 0; }
+.big { font-size: 22px; font-weight: 700; color: var(--accent); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.stat { background: var(--soft); border-radius: 10px; padding: 10px 12px 8px; }
+.stat-label { display: block; font-size: 11px; color: var(--muted); letter-spacing: 0.05em; }
+.stat-num {
+  font-family: var(--mono);
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.2;
+}
+.stat-num small { font-size: 14px; margin-left: 3px; }
+table.kv { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.kv th, table.kv td {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 4px;
+  text-align: left;
+  vertical-align: top;
+}
+table.kv th { color: var(--muted); font-weight: 400; width: 38%; }
+table.kv td { font-weight: 500; }
+.fetched { font-family: var(--mono); font-size: 11px; color: var(--muted); margin: 8px 0 0; }
+.loading { color: var(--muted); }
+.error { color: var(--alert-ink); }
+.alert {
+  background: var(--alert-bg);
+  border: 1px solid var(--alert-line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.alert .kind { font-size: 19px; font-weight: 700; color: var(--alert-ink); }
+.note { font-size: 13px; color: var(--muted); }
+#map { height: 320px; border-radius: 8px; border: 1px solid var(--line); }
+.map-links { margin: 10px 0 2px; }
+.map-links br { display: none; }
+.map-links a {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  background: #fbfcfd;
+  text-decoration: none;
+  font-size: 14px;
+}
+.map-links a::after { content: "›"; float: right; color: var(--accent2); font-weight: 700; }
+.disclaimer { background: #f8fafc; }
+.disclaimer p, .sources li { font-size: 14px; }
+.sources ul { margin: 4px 0; padding-left: 20px; }
+.site-footer {
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  padding: 12px 0 28px;
+}
+
+/* --- 出張・渡航先チェック追加分 --- */
+.hidden { display: none !important; }
+.alert-warn {
+  background: #fdf6e9;
+  border: 1px solid #d9a441;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.alert-warn .kind { font-size: 17px; font-weight: 700; color: #6b4e12; }
+.tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  border-radius: 3px;
+  padding: 1px 6px;
+  margin-right: 6px;
+  vertical-align: 2px;
+  color: #fff;
+}
+.tag-red { background: #c0392b; }
+.tag-orange { background: #d97b06; }
+.event-item { border-bottom: 1px solid var(--line); padding: 8px 0; }
+.event-item:last-child { border-bottom: none; }

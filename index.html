@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出張・渡航先チェック｜OP. OVERWATCH</title>
+<meta name="description" content="出張・渡航の前に、行き先の警報・地震・災害アラート・危険情報・天気・為替を一次情報で確認する道具です。">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">OP. OVERWATCH</div>
+  <h1>出張・渡航先チェック</h1>
+  <p class="tagline">出発前に、行き先の一次情報を確認する</p>
+  <p class="micro">PRIMARY SOURCES — JMA / USGS / GDACS / MOFA / OPEN-METEO / GSI / OSM</p>
+</header>
+
+<main>
+  <section class="panel" id="picker">
+    <label class="field-label" for="search">行き先を選ぶ（都市名・都道府県名・国名で検索）</label>
+    <input type="search" id="search" placeholder="例：大阪、台北、バンコク" autocomplete="off">
+    <div id="place-list" class="place-list" role="listbox" aria-label="行き先の候補"></div>
+    <label class="field-label" for="date">日付（天気の対象日）</label>
+    <input type="date" id="date">
+    <div class="selected" id="selected-info">行き先を選んでください。</div>
+  </section>
+
+  <div id="dom-blocks">
+    <section class="panel" id="block-warning">
+      <h2>警報・注意報（気象庁）</h2>
+      <div class="block-body" id="warning-body"><p class="loading">取得中…</p></div>
+      <p class="fetched" id="warning-fetched"></p>
+    </section>
+
+    <section class="panel" id="block-dquake">
+      <h2>最近の地震（その都道府県で観測されたもの）</h2>
+      <div class="block-body" id="dquake-body"><p class="loading">取得中…</p></div>
+      <p class="fetched" id="dquake-fetched"></p>
+    </section>
+
+    <section class="panel" id="block-dweather">
+      <h2>天気・風</h2>
+      <div class="block-body" id="dweather-body"><p class="loading">取得中…</p></div>
+      <p class="fetched" id="dweather-fetched"></p>
+    </section>
+  </div>
+
+  <div id="ovr-blocks" class="hidden">
+    <section class="panel" id="block-gdacs">
+      <h2>災害アラート（GDACS）</h2>
+      <div class="block-body" id="gdacs-body"><p class="loading">取得中…</p></div>
+      <p class="fetched" id="gdacs-fetched"></p>
+    </section>
+
+    <section class="panel" id="block-usgs">
+      <h2>最近の地震（半径300km・M4.5以上、USGS）</h2>
+      <div class="block-body" id="usgs-body"><p class="loading">取得中…</p></div>
+      <p class="fetched" id="usgs-fetched"></p>
+    </section>
+
+    <section class="panel" id="block-mofa">
+      <h2>危険情報（外務省 海外安全情報）</h2>
+      <div class="block-body" id="mofa-body"><p class="loading">取得中…</p></div>
+      <p class="fetched" id="mofa-fetched"></p>
+    </section>
+
+    <section class="panel" id="block-fx">
+      <h2>為替（対円）</h2>
+      <div class="block-body" id="fx-body"><p class="loading">取得中…</p></div>
+      <p class="fetched" id="fx-fetched"></p>
+    </section>
+
+    <section class="panel" id="block-oweather">
+      <h2>天気・風／現地時刻</h2>
+      <div class="block-body" id="oweather-body"><p class="loading">取得中…</p></div>
+      <p class="fetched" id="oweather-fetched"></p>
+    </section>
+  </div>
+
+  <section class="panel" id="block-map">
+    <h2>地図</h2>
+    <div id="map"></div>
+    <div class="block-body" id="map-body">
+      <div id="map-note-dom">
+        <p>地図は選んだ地点の周辺を表示しています。避難先（指定緊急避難場所・避難ビル等）は、下の公式リンクでこの地点を開いて確認してください。避難先の情報は公式のハザードマップに委ねています。</p>
+        <p class="map-links">
+          <a id="link-gsi" href="#" target="_blank" rel="noopener">地理院地図でこの地点を開く</a><br>
+          <a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener">重ねるハザードマップ（国土交通省）で災害の想定と避難場所を確認する</a>
+        </p>
+      </div>
+      <div id="map-note-ovr" class="hidden">
+        <p>地図は選んだ地点の周辺を表示しています。円は、地震ブロックで集計している半径300kmの範囲です。</p>
+        <p class="map-links">
+          <a id="link-osm" href="#" target="_blank" rel="noopener">OpenStreetMapでこの地点を開く</a><br>
+          <a href="https://www.gdacs.org/" target="_blank" rel="noopener">GDACS（世界の災害アラート）で周辺の状況を確認する</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel disclaimer">
+    <h2>ご利用にあたって</h2>
+    <p>自然災害は予測できません。本ページの情報は目安であり、安全を保証するものではありません。最終的な判断はご自身で行ってください。</p>
+    <p>海外の災害アラートや警報類は、国・地域により対象範囲や更新の頻度が異なり、現地で発表されるすべての情報がここに載るわけではありません。現地当局・外務省・訪問先の情報もあわせて確認してください。</p>
+    <p>本ページは各地の一次情報を集めて表示するもので、出張・渡航の可否を判定するものではありません。</p>
+  </section>
+
+  <section class="panel sources">
+    <h2>出典</h2>
+    <ul>
+      <li>警報・注意報／国内の地震：<a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener">気象庁 警報・注意報</a>／<a href="https://www.jma.go.jp/bosai/quake/" target="_blank" rel="noopener">地震情報</a></li>
+      <li>海外の地震：<a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS（アメリカ地質調査所）地震カタログ</a></li>
+      <li>災害アラート：<a href="https://www.gdacs.org/" target="_blank" rel="noopener">GDACS（世界災害警報・調整システム）</a></li>
+      <li>危険情報：<a href="https://www.anzen.mofa.go.jp/" target="_blank" rel="noopener">外務省 海外安全ホームページ</a></li>
+      <li>天気・風：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（天気予報）</li>
+      <li>為替：<a href="https://www.exchangerate-api.com/" target="_blank" rel="noopener">ExchangeRate-API（open.er-api.com）</a>／<a href="https://frankfurter.dev/" target="_blank" rel="noopener">Frankfurter</a>（欧州中央銀行の参照レート）</li>
+      <li>地図：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（国土地理院）</a>／<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></li>
+    </ul>
+    <p class="fetched" id="page-fetched"></p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>OP. OVERWATCH 関連ツール</p>
+</footer>
+
+<script src="leaflet.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
